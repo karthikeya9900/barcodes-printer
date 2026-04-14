@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Barcode Generator</title>
+    <!-- ✅ Bootstrap -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+    <!-- Your CSS -->
+    <link rel="stylesheet" href="css/styles.css">
+    <style>
+        /* ✅ SAFE responsiveness (non-destructive) */
+    
+        * {
+            box-sizing: border-box;
+        }
+    
+        #previewContainer {
+            width: 100%;
+            overflow-x: auto;
+            /* prevents layout breaking */
+            padding-bottom: 10px;
+        }
+    
+        #preview {
+            display: inline-block;
+            /* keeps barcode alignment exact */
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container py-3">
+        <h1 class="text-center mb-3">Barcode Generator from CSV</h1>
+
+        <!-- ✅ Bootstrap Layout -->
+        <div class="row g-3 main-layout">
+
+            <!-- LEFT PANEL -->
+            <div class="left-panel col-12 col-lg-4">
+
+                <div id="errorBox" class="error-box"></div>
+
+                <form id="uploadForm" class="config-form">
+
+                    <!-- CSV -->
+                    <fieldset>
+                        <legend>CSV Upload</legend>
+                        <input type="file" id="csvFileInput" accept=".csv" required class="form-control">
+                    </fieldset>
+
+                    <!-- MEDIUM -->
+                    <fieldset>
+                        <legend>Medium</legend>
+
+                        <div class="row g-2">
+
+                            <div class="col-12 col-md-6">
+                                <label>Page Width</label>
+                                <input type="number" id="pageWidthMm" value="210" class="form-control">
+                            </div>
+                            <div class="col-12 col-md-6">
+                                <label>Page Height</label>
+                                <input type="number" id="pageHeightMm" value="297" class="form-control">
+                            </div>
+                            <div class="col-12 col-md-6">
+                                <label>Type</label>
+                                <select id="mediumType" class="form-select">
+                                    <option value="A4">A4</option>
+                                    <option value="A5">A5</option>
+                                    <option value="LABEL_2x2">2x2 Labels</option>
+                                    <option value="LABEL_3x8">3x8 Labels</option>
+                                    <option value="ROLL">Sticker Roll</option>
+                                    <option value="CUSTOM">Custom</option>
+                                </select>
+                            </div>
+                            <div class="col-12 col-md-6">
+                                <label>Orientation</label>
+                                <select id="orientation" class="form-select">
+                                    <option value="portrait">Portrait</option>
+                                    <option value="landscape">Landscape</option>
+                                </select>
+                            </div>
+
+                        </div>
+                        <p id="rollHint" class="hint-text mt-2">
+                            Continuous roll mode: rows & height are ignored.
+                        </p>
+
+                    </fieldset>
+
+                    <!-- LABEL -->
+                    <fieldset>
+                        <legend>Label Dimensions (mm)</legend>
+                        <div class="row g-2">
+
+                            <div class="col-12 col-md-6">
+                                <label>Width</label>
+                                <input type="number" id="labelWidthMm" value="50" min="10" max="200" required class="form-control">
+                            </div>
+
+                            <div class="col-12 col-md-6">
+                                <label>Height</label>
+                                <input type="number" id="labelHeightMm" value="25" min="10" max="150" required class="form-control">
+                            </div>
+
+                            <div class="col-12 col-md-6">
+                                <label>Rows</label>
+                                <input type="number" id="rows" value="1" min="1" required class="form-control">
+                            </div>
+
+                            <div class="col-12 col-md-6">
+                                <label>Columns</label>
+                                <input type="number" id="columns" value="1" min="1" required class="form-control">
+                            </div>
+
+                        </div>
+                    </fieldset>
+
+                    <!-- BARCODE -->
+                    <fieldset>
+                        <legend>Barcode Settings</legend>
+                        <div class="row g-2">
+                        
+                            <div class="col-12 col-md-6">
+                                <label>Format</label>
+                                <select id="barcodeFormat" class="form-select">
+                                    <option value="CODE128">Code 128</option>
+                                    <option value="CODE39">Code 39</option>
+                                    <option value="EAN13">EAN-13</option>
+                                    <option value="EAN8">EAN-8</option>
+                                    <option value="UPC">UPC-A</option>
+                                </select>
+                            </div>
+                            <div class="col-12 col-md-6">
+                                <label>Bar Width</label>
+                                <input type="number" id="barcodeBarWidth" value="2" min="1" max="12" class="form-control">
+                            </div>
+
+                        </div>
+                    </fieldset>
+
+                    <!-- ACTIONS -->
+                    <fieldset class="d-flex flex-wrap gap-2 mt-2">
+                    
+                        <button type="submit" class="btn btn-primary flex-fill">
+                            Generate Barcodes
+                        </button>
+                    
+                        <button type="button" id="printLabels" class="btn btn-success flex-fill">
+                            Print Labels
+                        </button>
+                    
+                        <button type="button" id="clearPreview" class="btn btn-secondary flex-fill">
+                            Clear
+                        </button>
+                    
+                        <button type="button" id="downloadPdf" class="btn btn-danger flex-fill">
+                            Download PDF
+                        </button>
+
+                    </fieldset>
+
+                </form>
+            </div>
+
+            <!-- RIGHT PANEL -->
+            <div class="right-panel col-12 col-lg-8">
+                <div id="previewContainer">
+                    <div id="preview"></div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- LIBS -->
+    <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+    <!-- APP -->
+    <script src="js/app.js"></script>
+</body>
+
+</html>
